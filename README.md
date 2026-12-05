@@ -3,12 +3,12 @@
 A live snowball fight across everyone's phones, for after Christmas dinner.
 
 - **Flick to throw.** Drag the snowball toward someone and let go: a dotted line shows who you're aiming at. Or just tap them.
-- **Swipe to dodge.** When one's coming at you, your phone shakes and turns red. Swipe fast.
+- **Swipe to dodge.** You see the snowball leave the thrower and fly at you. When it gets close, swipe.
 - **Rub off the ice.** Too slow? Your screen freezes over. Rub it clear to get back in.
 
 On your own? Tap **Play now vs 3 snowmen** and you're in a fight in three seconds.
 
-With friends, one person starts a game and gets a 4-letter code. Everyone joins on their phone. Put the game on a TV or laptop (`/tv`) to watch the snowballs fly across the room. Playing alone? Add snowman bots. Rounds last 90 seconds: hits are worth 2, dodges 1, and there are awards at the end.
+With friends, one person starts a game and gets a 4-letter code. Everyone joins on their phone. Put the game on a TV or laptop (`/tv`) to watch the snowballs fly across the room. Playing alone? Add snowman bots. Everyone has 3 lives. Each hit costs one and freezes your screen until you rub the ice off. Lose all three and you turn into a snowman. Last one standing wins, and there are awards at the end.
 
 Built for **Netlify Unwrapped 2026, week 1 (games)** on **Netlify Server**.
 

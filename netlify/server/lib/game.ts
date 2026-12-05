@@ -6,15 +6,16 @@ import { allow, blocked, record } from "./limits.ts";
 import { HttpError, b64url, sha, safeEqual, json, readJson } from "./util.ts";
 
 const SEC = 1000;
-export const FLIGHT = 750; // ms a snowball spends in the air
-export const WINDOW = 1300; // ms the target has to swipe after it lands
+export const FLIGHT = 1100; // ms a snowball spends in the air
+export const WINDOW = 1100; // ms the target has to swipe after it lands
 export const ROUND = Number(process.env.SB_ROUND_MS) || 90 * SEC;
 export const COUNTDOWN = 3 * SEC;
-export const COOLDOWN = 900; // ms between your throws
+export const COOLDOWN = 1300; // ms between your throws
 export const MIN_FROZEN = 1200; // you can't rub the frost off faster than this
 export const MAX_FROZEN = 5000; // the frost melts by itself after this
 export const MAX_PLAYERS = 12;
 export const MAX_BOTS = 4;
+export const LIVES = 3;
 
 const COLORS = ["#E8433A", "#2E8BFF", "#FFB020", "#19B37B", "#A65BFF", "#FF6FA8", "#13B5C8", "#F97316", "#6B7DFF", "#84CC16", "#E11D48", "#0EA5E9"];
 const BOT_NAMES = ["Frosty", "Sleet", "Flurry", "Biscuit", "Pebble", "Icicle"];
@@ -23,6 +24,7 @@ const CODE_CH = "BCDFGHJKLMNPQRSTVWXZ"; // consonants only: no accidental words,
 type Player = {
   id: string; name: string; color: string; bot: boolean; tokenHash: string;
   score: number; hits: number; dodges: number; taken: number; throws: number;
+  lives: number; outAt: number; // 0 while still in the fight
   frozenAt: number; // 0 when not frozen
   lastThrow: number; joinedAt: number;
 };
@@ -89,12 +91,12 @@ function addPlayer(r: Room, name: string, bot = false) {
   const used = new Set(r.players.map((p) => p.color));
   const color = COLORS.find((c) => !used.has(c)) || COLORS[r.players.length % COLORS.length];
   const token = b64url(24);
-  const p: Player = { id: b64url(8), name, color, bot, tokenHash: sha(token), score: 0, hits: 0, dodges: 0, taken: 0, throws: 0, frozenAt: 0, lastThrow: 0, joinedAt: Date.now() };
+  const p: Player = { id: b64url(8), name, color, bot, tokenHash: sha(token), lives: LIVES, outAt: 0, score: 0, hits: 0, dodges: 0, taken: 0, throws: 0, frozenAt: 0, lastThrow: 0, joinedAt: Date.now() };
   r.players.push(p);
   return { p, token };
 }
 
-const pub = (p: Player) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot, score: p.score, hits: p.hits, dodges: p.dodges, taken: p.taken, frozen: !!p.frozenAt });
+const pub = (p: Player) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot, score: p.score, hits: p.hits, dodges: p.dodges, taken: p.taken, frozen: !!p.frozenAt, lives: p.lives, out: !!p.outAt });
 
 function view(r: Room) {
   return {
@@ -122,11 +124,14 @@ function throwBall(r: Room, from: Player, to: Player): Ball {
   const now = Date.now();
   if (r.phase !== "play") throw new HttpError(409, "Wait for the round to start.");
   if (from.id === to.id) throw new HttpError(400, "You can't hit yourself. Well, you can, but not here.");
+  if (from.outAt) throw new HttpError(409, "You're out this round. Watch the rest!");
+  if (to.outAt) throw new HttpError(409, to.name + " is already out.");
   if (from.frozenAt) throw new HttpError(409, "You're frozen! Rub the frost off first.");
   if (now - from.lastThrow < COOLDOWN) throw new HttpError(429, "Making a new snowball…");
   if (to.frozenAt) throw new HttpError(409, to.name + " is already frozen. Pick someone else.");
   const incoming = [...r.balls.values()].filter((b) => !b.done && b.to === to.id).length;
-  if (incoming >= 2) throw new HttpError(409, to.name + " already has snowballs on the way.");
+  // One snowball at a time per person, so you can actually see it coming.
+  if (incoming >= 1) throw new HttpError(409, to.name + " already has a snowball on the way.");
   from.lastThrow = now;
   from.throws++;
   const b: Ball = { id: b64url(6), from: from.id, to: to.id, at: now, land: now + FLIGHT, deadline: now + FLIGHT + WINDOW, done: false };
@@ -156,6 +161,21 @@ function resolve(r: Room, b: Ball, dodged: boolean) {
     from.hits++;
     from.score += 2;
     to.taken++;
+    to.lives = Math.max(0, to.lives - 1);
+    if (to.lives === 0) {
+      // Out of lives: they become a snowman and watch. Last one standing wins.
+      to.outAt = Date.now();
+      to.frozenAt = 0;
+      send(r, "hit", { id: b.id, from: from.id, to: to.id, out: true });
+      send(r, "out", { id: to.id, by: from.id });
+      const alive = r.players.filter((p) => !p.outAt);
+      if (alive.length <= 1) {
+        const round = r.round;
+        later(r, 1400, () => { if (r.round === round && r.phase === "play") finish(r); });
+      }
+      sendState(r);
+      return;
+    }
     to.frozenAt = Date.now();
     // Any other snowball already flying at a frozen player just bounces off.
     for (const o of r.balls.values()) if (o.to === to.id && !o.done) later(r, 0, () => resolve(r, o, false));
@@ -168,7 +188,7 @@ function resolve(r: Room, b: Ball, dodged: boolean) {
 }
 
 function thaw(r: Room, p: Player) {
-  if (!p.frozenAt) return;
+  if (!p.frozenAt || p.outAt) return;
   p.frozenAt = 0;
   send(r, "thaw", { id: p.id });
   sendState(r);
@@ -182,11 +202,11 @@ function botDodge(r: Room, b: Ball, bot: Player) {
 }
 
 function botLoop(r: Room, bot: Player, round: number) {
-  later(r, 2000 + randomInt(2800), () => {
-    if (r.phase !== "play" || r.round !== round || !r.players.includes(bot)) return;
+  later(r, 2600 + randomInt(3200), () => {
+    if (r.phase !== "play" || r.round !== round || !r.players.includes(bot) || bot.outAt) return;
     if (!bot.frozenAt && Date.now() - bot.lastThrow >= COOLDOWN) {
       // Bots like to aim at people more than at other bots.
-      const pool = r.players.filter((p) => p.id !== bot.id && !p.frozenAt);
+      const pool = r.players.filter((p) => p.id !== bot.id && !p.frozenAt && !p.outAt);
       const humans = pool.filter((p) => !p.bot);
       const odds = r.players.filter((p) => !p.bot).length === 1 ? 45 : 70;
       const list = humans.length && randomInt(100) < odds ? humans : pool;
@@ -207,7 +227,7 @@ function start(r: Room) {
   r.balls.clear();
   r.round++;
   r.results = undefined;
-  for (const p of r.players) Object.assign(p, { score: 0, hits: 0, dodges: 0, taken: 0, throws: 0, frozenAt: 0, lastThrow: 0 });
+  for (const p of r.players) Object.assign(p, { score: 0, hits: 0, dodges: 0, taken: 0, throws: 0, frozenAt: 0, lastThrow: 0, lives: LIVES, outAt: 0 });
   r.phase = "countdown";
   r.startsAt = now + COUNTDOWN;
   r.endsAt = r.startsAt + ROUND;
@@ -230,7 +250,8 @@ function finish(r: Room) {
   for (const b of r.balls.values()) b.done = true;
   r.balls.clear();
   r.players.forEach((p) => (p.frozenAt = 0));
-  const ranked = [...r.players].sort((a, b) => b.score - a.score || b.hits - a.hits || a.taken - b.taken);
+  // Still standing beats knocked out; among the knocked out, lasting longer is better.
+  const ranked = [...r.players].sort((a, b) => (a.outAt ? 1 : 0) - (b.outAt ? 1 : 0) || (b.outAt || 0) - (a.outAt || 0) || b.lives - a.lives || b.score - a.score || b.hits - a.hits);
   const best = (k: keyof Player, min = 1) => {
     const top = [...r.players].sort((a, b) => (b[k] as number) - (a[k] as number))[0];
     return top && (top[k] as number) >= min ? { id: top.id, n: top[k] } : null;
@@ -354,7 +375,7 @@ export async function gameRoute({ req, path, method, ip }: Ctx): Promise<Respons
     // A dodge only counts for a snowball aimed at you, once you could see it coming, and before it's too late.
     if (!b || b.done || b.to !== p.id) return json({ ok: false, why: "gone" });
     if (p.frozenAt) return json({ ok: false, why: "frozen" });
-    if (now < b.at + 250) return json({ ok: false, why: "early" });
+    if (now < b.at + 350) return json({ ok: false, why: "early" });
     if (now > b.deadline + 150) return json({ ok: false, why: "late" });
     resolve(r, b, true);
     return json({ ok: true });
