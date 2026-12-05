@@ -104,7 +104,8 @@ export function landingPage(nonce: string) {
   <input class="inp" id="name" maxlength="16" autocomplete="given-name" placeholder="Your name">
   <p class="err" id="mkerr" role="alert"></p>
   <button class="btn wide" type="submit" id="mkgo">Start a game</button>
-  <p class="muted" style="margin:0;font-size:14px">You get a 4-letter code. Everyone joins on their phone. Playing alone? Add snowman bots.</p>
+  <button class="btn ice wide" type="button" id="quick">⛄ Play now vs 3 snowmen</button>
+  <p class="muted" style="margin:0;font-size:14px">Start a game to get a 4-letter code friends can join. On your own? Play the snowmen right now.</p>
  </form>
  <form class="card" id="join" action="/join" method="get">
   <h2 style="font-size:28px">Join a game</h2>
@@ -128,6 +129,8 @@ export function landingPage(nonce: string) {
 function splatAt(x,y){var s=el("div","splat");s.style.left=x+"px";s.style.top=y+"px";document.body.appendChild(s);setTimeout(function(){s.remove();},1700);SFX.splat();buzz(30);}
 document.addEventListener("pointerdown",function(e){if(e.target.closest("form,a,input,button:not(#big)"))return;splatAt(e.clientX,e.clientY);});
 $("#code").addEventListener("input",function(){this.value=this.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);});
+$("#quick").addEventListener("click",function(){var n=$("#name").value.trim()||"You",b=this;b.disabled=true;audio();
+ post("/api/rooms",{name:n,bots:3}).then(function(r){try{localStorage.setItem("sb:"+r.id,JSON.stringify({pid:r.pid,token:r.token}));}catch(x){}location.href="/play/"+r.id+"#go";}).catch(function(x){$("#mkerr").textContent=x.message;b.disabled=false;});});
 $("#mk").addEventListener("submit",function(e){e.preventDefault();var n=$("#name").value.trim(),err=$("#mkerr"),b=$("#mkgo");err.textContent="";if(!n){err.textContent="Add your name.";$("#name").focus();return;}
  b.disabled=true;audio();post("/api/rooms",{name:n}).then(function(r){try{localStorage.setItem("sb:"+r.id,JSON.stringify({pid:r.pid,token:r.token}));}catch(x){}location.href="/play/"+r.id;}).catch(function(x){err.textContent=x.message;b.disabled=false;});});`;
   return shell({ title: "Snowball Fight: a live snowball fight on your phones", body, script, nonce, css });
@@ -163,15 +166,19 @@ main.ph{position:relative;z-index:2;max-width:520px;margin:0 auto;padding:0 16px
 .hud{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 10px}
 .pill{background:rgba(255,255,255,.1);border-radius:999px;padding:8px 14px;font:900 18px/1 var(--round);font-variant-numeric:tabular-nums}
 .pill.warn{background:var(--red)}
-.arena{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px 8px;justify-items:center;padding:4px 0 0}
+.arena{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:18px 8px;justify-items:center;align-content:start;padding:14px 0 0;min-height:38svh}
+.youchip{display:inline-flex;align-items:center;gap:6px;font:900 15px/1 var(--round)}
+.aimline{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:4}
+.tg.target .av{transform:scale(1.12);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 0 0 4px var(--gold),0 0 24px 4px rgba(255,201,74,.55)}
+.tg .av{transition:transform .12s,box-shadow .12s}
 .tg{appearance:none;border:0;background:none;color:inherit;display:grid;justify-items:center;gap:6px;cursor:pointer;padding:6px;border-radius:20px;font:inherit;touch-action:none}
-.tg b{font:800 15px/1.1 var(--round);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg b{font:800 16px/1.1 var(--round);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tg small{font:800 13px/1 var(--round);color:var(--muted)}
 .tg.aim{background:rgba(255,201,74,.16);box-shadow:inset 0 0 0 2px var(--gold)}
 .tg.hitme .av{animation:wob .5s}
 @keyframes wob{25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(10deg)}}
 .dock{position:fixed;left:0;right:0;bottom:0;height:42svh;display:grid;place-items:center;z-index:3;touch-action:none}
-.hint{position:absolute;top:8px;left:0;right:0;text-align:center;color:var(--muted);font-weight:800;font-size:15px;pointer-events:none}
+.hint{position:absolute;top:8px;left:24px;right:24px;text-align:center;color:var(--muted);font-weight:800;font-size:15px;pointer-events:none}
 .ball{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 22%,#E8F4FF 48%,#B9D7F2 78%,#8DB6DE);box-shadow:inset -10px -12px 0 rgba(80,125,180,.28),0 22px 30px -16px rgba(0,0,0,.8);touch-action:none;cursor:grab;position:relative}
 .ball.reload{animation:reload .9s ease-out}
 @keyframes reload{from{transform:scale(.2);opacity:.2}60%{transform:scale(1.08)}}
@@ -233,7 +240,7 @@ export function playPage(nonce: string, id: string) {
  </section>
 
  <section id="fight" hidden>
-  <div class="hud"><span class="pill" id="timer">1:30</span><span class="pill" id="me"></span></div>
+  <div class="hud"><span class="pill" id="timer">1:30</span><span class="youchip" id="you"></span><span class="pill" id="me"></span></div>
   <div class="arena" id="arena" aria-label="Players. Tap one to throw."></div>
  </section>
 
@@ -247,7 +254,8 @@ export function playPage(nonce: string, id: string) {
 
  <section class="card" id="nojoin" hidden style="margin-top:10vh"><h2>Join from the start page</h2><p class="muted" style="margin:0">This game opens on the phone that joined it. Type the game code to join.</p><a class="btn" href="/#join">Join a game</a></section>
 </main>
-<div class="dock" id="dock" hidden><div class="hint" id="hint">Flick the snowball at someone</div><div class="ball" id="ball" role="button" tabindex="0" aria-label="Snowball. Flick it toward a player."></div></div>
+<svg class="aimline" id="aim" aria-hidden="true"><line id="aimL" x1="0" y1="0" x2="0" y2="0" stroke="#FFC94A" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" opacity="0"/></svg>
+<div class="dock" id="dock" hidden><div class="hint" id="hint">Drag the snowball toward someone and let go. Or tap them.</div><div class="ball" id="ball" role="button" tabindex="0" aria-label="Snowball. Flick it toward a player."></div></div>
 <div class="inc" id="inc" hidden><div class="who"><span id="incwho"></span>is throwing at you!</div><div class="incball" id="incball"></div><div class="arrows"><i>👉</i> SWIPE TO DODGE <i>👈</i></div></div>
 <div class="frost" id="frost" hidden><canvas id="frostcv"></canvas><div class="msg">You got hit!<small id="frostby"></small><small>Rub the ice off ❄</small></div></div>
 <div class="cd" id="cd" hidden><b id="cdn">3</b><span style="font:900 22px var(--round)">Get ready to throw!</span></div>`;
@@ -275,8 +283,10 @@ function onEv(ev,d){
 }
 function pts(x,y,t){var p=el("div","pts",t);p.style.left=(x-20)+"px";p.style.top=y+"px";document.body.appendChild(p);setTimeout(function(){p.remove();},1000);}
 var tmr=0;
+var autoGo=location.hash==="#go";
 function paint(){
  var meP=byId(S,PID),host=S.hostId===PID;
+ if(autoGo&&host&&S.phase==="lobby"&&S.players.length>=2){autoGo=false;history.replaceState(null,"",location.pathname);post("/api/rooms/"+ID+"/start",{},H()).catch(function(x){toast(x.message);});}
  var inLobby=S.phase==="lobby",fighting=S.phase==="countdown"||S.phase==="play",over=S.phase==="end";
  $("#lobby").hidden=!inLobby;$("#fight").hidden=!fighting;$("#results").hidden=!over;$("#dock").hidden=S.phase!=="play";
  document.body.classList.toggle("playing",fighting);
@@ -298,6 +308,7 @@ function paint(){
  if(meP&&meP.frozen&&!myFrozen&&S.phase==="play")freeze(null);
  if(meP&&!meP.frozen&&myFrozen)unfreeze();
  $("#me").textContent="⭐ "+(meP?meP.score:0);
+ var yc=$("#you");if(meP){yc.textContent="";yc.appendChild(avatar(meP,30));yc.appendChild(el("span","","You"));}
 }
 function tickT(){if(!S)return;var t=$("#timer");if(S.phase==="countdown"){t.textContent=fmtT(S.endsAt-S.startsAt);return;}var left=S.endsAt-now();t.textContent=fmtT(left);t.classList.toggle("warn",left<10000);}
 function paintArena(){
@@ -305,16 +316,17 @@ function paintArena(){
  var others=S.players.filter(function(p){return p.id!==PID;});
  if(aim&&!byId(S,aim))aim=null;
  others.forEach(function(p){var b=el("button","tg"+(p.id===aim?" aim":""));b.type="button";b.dataset.id=p.id;b.setAttribute("aria-label","Throw at "+p.name);
-  b.appendChild(avatar(p,others.length>6?58:72));b.appendChild(el("b","",p.name));b.appendChild(el("small","","⭐ "+p.score+(p.frozen?" · frozen":"")));
+  b.appendChild(avatar(p,others.length>6?62:others.length>3?78:96));b.appendChild(el("b","",p.name));b.appendChild(el("small","","⭐ "+p.score+(p.frozen?" · frozen":"")));
   b.addEventListener("click",function(){throwAt(p.id,null);});a.appendChild(b);});
 }
 /* ---- throwing ---- */
 var ball=$("#ball"),drag=null;
 ball.addEventListener("pointerdown",function(e){e.preventDefault();audio();ball.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,t:performance.now(),lx:e.clientX,ly:e.clientY};});
-ball.addEventListener("pointermove",function(e){if(!drag)return;drag.lx=e.clientX;drag.ly=e.clientY;ball.style.transform="translate("+(e.clientX-drag.x)*.5+"px,"+(e.clientY-drag.y)*.5+"px)";});
-ball.addEventListener("pointerup",function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y,dt=Math.max(1,performance.now()-drag.t);drag=null;ball.style.transform="";
+function aimAt(id){document.querySelectorAll(".tg").forEach(function(t){t.classList.toggle("target",t.dataset.id===id);});var L=$("#aimL");if(!id){L.setAttribute("opacity","0");return;}var t=$(".tg[data-id='"+id+"']");if(!t)return;var r=t.getBoundingClientRect(),br=ball.getBoundingClientRect();L.setAttribute("x1",br.left+br.width/2);L.setAttribute("y1",br.top+br.height/2);L.setAttribute("x2",r.left+r.width/2);L.setAttribute("y2",r.top+r.width/2);L.setAttribute("opacity",".9");}
+ball.addEventListener("pointermove",function(e){if(!drag)return;drag.lx=e.clientX;drag.ly=e.clientY;var adx=e.clientX-drag.x,ady=e.clientY-drag.y;aimAt(-ady>20?pickByAngle(adx,ady):null);ball.style.transform="translate("+(e.clientX-drag.x)*.5+"px,"+(e.clientY-drag.y)*.5+"px)";});
+ball.addEventListener("pointerup",function(e){if(!drag)return;aimAt(null);var dx=e.clientX-drag.x,dy=e.clientY-drag.y,dt=Math.max(1,performance.now()-drag.t);drag=null;ball.style.transform="";
  if(-dy>40&&(-dy/dt)>.25){var id=pickByAngle(dx,dy);if(id)throwAt(id,{x:e.clientX,y:e.clientY});}else if(Math.abs(dx)<8&&Math.abs(dy)<8){toast("Flick it up toward someone");}});
-ball.addEventListener("pointercancel",function(){drag=null;ball.style.transform="";});
+ball.addEventListener("pointercancel",function(){aimAt(null);drag=null;ball.style.transform="";});
 ball.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();var o=S.players.filter(function(p){return p.id!==PID&&!p.frozen;});if(o.length)throwAt((aim&&byId(S,aim)?aim:o[0].id),null);}});
 function pickByAngle(dx,dy){var br=ball.getBoundingClientRect(),cx=br.left+br.width/2,cy=br.top+br.height/2,len=Math.hypot(dx,dy),best=null,bs=-2;
  document.querySelectorAll(".tg").forEach(function(t){var r=t.getBoundingClientRect(),tx=r.left+r.width/2-cx,ty=r.top+r.height/2-cy,tl=Math.hypot(tx,ty),cos=(tx*dx+ty*dy)/(tl*len);if(cos>bs){bs=cos;best=t.dataset.id;}});return best;}

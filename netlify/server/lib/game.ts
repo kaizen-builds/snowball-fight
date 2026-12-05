@@ -188,7 +188,8 @@ function botLoop(r: Room, bot: Player, round: number) {
       // Bots like to aim at people more than at other bots.
       const pool = r.players.filter((p) => p.id !== bot.id && !p.frozenAt);
       const humans = pool.filter((p) => !p.bot);
-      const list = humans.length && randomInt(100) < 75 ? humans : pool;
+      const odds = r.players.filter((p) => !p.bot).length === 1 ? 45 : 70;
+      const list = humans.length && randomInt(100) < odds ? humans : pool;
       if (list.length) {
         try { throwBall(r, bot, list[randomInt(list.length)]); } catch {}
       }
@@ -257,10 +258,13 @@ export async function gameRoute({ req, path, method, ip }: Ctx): Promise<Respons
   if (method === "POST" && path === "/api/rooms") {
     if (!allow("mk:" + ip, 20, 3600 * SEC)) throw new HttpError(429, "That's a lot of games. Try again in a little while.");
     if (rooms.size > 2000) throw new HttpError(503, "Too many games right now. Try again in a minute.");
-    const name = cleanName((await readJson(req)).name);
+    const body = await readJson(req);
+    const name = cleanName(body.name);
     const r: Room = { id: b64url(9), code: newCode(), hostId: "", players: [], balls: new Map(), phase: "lobby", startsAt: 0, endsAt: 0, round: 0, timers: new Set(), lastActive: Date.now(), createdAt: Date.now() };
     const { p, token } = addPlayer(r, name);
     r.hostId = p.id;
+    const bots = Math.min(MAX_BOTS, Math.max(0, Number(body.bots) | 0));
+    for (let i = 0; i < bots; i++) addPlayer(r, BOT_NAMES[i], true);
     rooms.set(r.id, r);
     byCode.set(r.code, r.id);
     return json({ id: r.id, code: r.code, pid: p.id, token }, 201);

@@ -2,11 +2,13 @@
 
 A live snowball fight across everyone's phones, for after Christmas dinner.
 
-- **Flick to throw.** Flick the snowball toward someone's face (or tap them).
+- **Flick to throw.** Drag the snowball toward someone and let go: a dotted line shows who you're aiming at. Or just tap them.
 - **Swipe to dodge.** When one's coming at you, your phone shakes and turns red. Swipe fast.
 - **Rub off the ice.** Too slow? Your screen freezes over. Rub it clear to get back in.
 
-One person starts a game and gets a 4-letter code. Everyone joins on their phone. Put the game on a TV or laptop (`/tv`) to watch the snowballs fly across the room. Playing alone? Add snowman bots. Rounds last 90 seconds: hits are worth 2, dodges 1, and there are awards at the end.
+On your own? Tap **Play now vs 3 snowmen** and you're in a fight in three seconds.
+
+With friends, one person starts a game and gets a 4-letter code. Everyone joins on their phone. Put the game on a TV or laptop (`/tv`) to watch the snowballs fly across the room. Playing alone? Add snowman bots. Rounds last 90 seconds: hits are worth 2, dodges 1, and there are awards at the end.
 
 Built for **Netlify Unwrapped 2026, week 1 (games)** on **Netlify Server**.
 
@@ -29,4 +31,5 @@ Names are plain text and rendered with `textContent`. Strict Content-Security-Po
 npm run dev:local     # http://localhost:8888
 npm test              # 4 phones + a TV, real flicks, swipes and rubs (Playwright)
 npm run attack        # 24 abuse checks
+node test/quick.mjs   # one tap into a fight vs snowmen, aim preview
 ```
