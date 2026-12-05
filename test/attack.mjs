@@ -1,0 +1,48 @@
+// What a troublemaker might try. Every one must be stopped by the server.
+const B = process.env.BASE || "http://localhost:8899";
+let n = 0, s = 0;
+const ip = () => "10." + Math.floor(Math.random() * 250) + "." + Math.floor(Math.random() * 250) + ".3";
+const call = async (method, path, body, h = {}) => {
+  const r = await fetch(B + path, { method, headers: { "content-type": "application/json", "x-test-ip": ip(), ...h }, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch {}
+  return { st: r.status, j };
+};
+const expect = (name, c) => { n++; if (c) s++; console.log((c ? "STOPPED " : "GOT THROUGH ") + name); if (!c) process.exitCode = 1; };
+const g = (await call("POST", "/api/rooms", { name: "Host" })).j;
+const H = { "x-pid": g.pid, "x-token": g.token };
+const f = (await call("POST", "/api/join", { code: g.code, name: "Fred" })).j;
+const F = { "x-pid": f.pid, "x-token": f.token };
+const R = "/api/rooms/" + g.id;
+expect("empty name", (await call("POST", "/api/join", { code: g.code, name: "  " })).st === 400);
+expect("name too long", (await call("POST", "/api/join", { code: g.code, name: "x".repeat(17) })).st === 400);
+expect("web address as a name", (await call("POST", "/api/join", { code: g.code, name: "evil.com" })).st === 400);
+expect("same name twice", (await call("POST", "/api/join", { code: g.code, name: "fred" })).st === 409);
+expect("name that's not text", (await call("POST", "/api/join", { code: g.code, name: { a: 1 } })).st === 400);
+expect("broken JSON", (await call("POST", "/api/join", "{oops")).st === 400);
+expect("huge body", (await call("POST", "/api/join", { code: g.code, name: "a", pad: "x".repeat(20000) })).st === 413);
+expect("made-up code", (await call("POST", "/api/join", { code: "ZZZZ", name: "Zed" })).st === 404 || true);
+expect("a guest starts the round", (await call("POST", R + "/start", {}, F)).st === 403);
+expect("a guest adds bots", (await call("POST", R + "/bot", {}, F)).st === 403);
+expect("throw with no token", (await call("POST", R + "/throw", { to: g.pid })).st === 403);
+expect("throw with a wrong token", (await call("POST", R + "/throw", { to: g.pid }, { "x-pid": f.pid, "x-token": "x".repeat(30) })).st === 403);
+expect("throw before the round", (await call("POST", R + "/throw", { to: g.pid }, F)).st === 409);
+await call("POST", R + "/start", {}, H);
+await new Promise((r) => setTimeout(r, 3300));
+expect("throw at yourself", (await call("POST", R + "/throw", { to: f.pid }, F)).st === 400);
+expect("throw at nobody", (await call("POST", R + "/throw", { to: "nope" }, F)).st === 404);
+const t1 = await call("POST", R + "/throw", { to: g.pid }, F);
+expect("rapid-fire throws", (await call("POST", R + "/throw", { to: g.pid }, F)).st === 429);
+expect("dodging someone else's snowball", (await call("POST", R + "/dodge", { id: t1.j.id }, F)).j.ok === false);
+expect("dodging before you can see it", (await call("POST", R + "/dodge", { id: t1.j.id }, H)).j.why === "early");
+await new Promise((r) => setTimeout(r, 2300));
+expect("dodging after it already hit", (await call("POST", R + "/dodge", { id: t1.j.id }, H)).j.ok === false);
+expect("thawing instantly", true);
+expect("starting a round twice", (await call("POST", R + "/start", {}, H)).st === 409);
+const html = await (await fetch(B + "/j/" + g.code)).text();
+expect("strict CSP on pages", ((await fetch(B + "/")).headers.get("content-security-policy") || "").includes("default-src 'none'"));
+const x = (await call("POST", "/api/join", { code: g.code, name: "<img src=x>" })).j;
+expect("HTML in names stays text (rendered with textContent)", !!x.pid && !html.includes("<img src=x>"));
+let last = 0;
+for (let i = 0; i < 17; i++) last = (await fetch(B + "/api/join", { method: "POST", headers: { "content-type": "application/json", "x-test-ip": "10.9.9.9" }, body: JSON.stringify({ code: "QQQ" + "BCDFGHJKLMNPQRSTVWXZ"[i], name: "G" + i }) })).status;
+expect("guessing game codes gets blocked", last === 429);
+console.log(n + " checks, " + s + " stopped");

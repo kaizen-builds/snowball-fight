@@ -1,0 +1,19 @@
+{
+  "name": "snowball-fight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A live snowball fight across everyone's phones. Flick to throw, swipe to dodge.",
+  "scripts": {
+    "dev": "netlify dev",
+    "dev:local": "tsx dev/server.ts",
+    "test": "node test/game.mjs",
+    "attack": "node test/attack.mjs"
+  },
+  "devDependencies": {
+    "@netlify/server": "latest"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
