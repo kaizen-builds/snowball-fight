@@ -5,7 +5,7 @@ export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 
 const CSS = `
 :root{--night:#0A1A33;--deep:#122A52;--ice:#BFEAFF;--snow:#F4FAFF;--red:#FF4B3E;--red-d:#C92A20;--gold:#FFC94A;--mint:#3BE0A6;--muted:#9DB4D6;--round:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;background:#0A1A33}
 body{margin:0;min-height:100svh;background:radial-gradient(120% 80% at 50% -10%,#21457F 0%,var(--deep) 38%,var(--night) 78%);background-attachment:fixed;color:var(--snow);font:17px/1.5 var(--round)}
 a{color:var(--ice)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -101,7 +101,7 @@ export function landingPage(nonce: string) {
 .hero h1 .ch{display:inline-block;animation:float 4.5s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-7px) rotate(-1.5deg)}}
 .scene{position:relative;width:min(620px,94vw);height:clamp(190px,46vw,250px);margin:6px auto 0;touch-action:manipulation}
-.scene .bank{position:absolute;left:-6%;right:-6%;bottom:0;width:112%;height:62%;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.scene .bank{position:absolute;left:-6%;right:-6%;bottom:0;width:112%;height:62%;-webkit-mask-image:linear-gradient(#000 45%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 45%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}
 .kid{position:absolute;bottom:24%;width:clamp(86px,25vw,118px);transform:translateX(-50%);transition:left .35s cubic-bezier(.2,1.4,.4,1)}
 .kid .av{--z:100%;width:100%;height:auto;aspect-ratio:1}
 .kid.hit .av{animation:wob .55s}
@@ -138,7 +138,7 @@ export function landingPage(nonce: string) {
   const body = `<canvas class="snowfx" id="fx" aria-hidden="true"></canvas>
 <header class="top"><a class="logo" href="/"><i></i>Snowball Fight</a><a class="btn small ghost" href="#join">Join a game</a></header>
 <section class="hero">
- <h1>Snowball<span>Fight</span></h1>
+ <h1 aria-label="Snowball Fight"><span aria-hidden="true" style="display:contents">Snowball</span><span aria-hidden="true">Fight</span></h1>
  <p class="lede">A live snowball fight across everyone's phones. Flick to throw. Swipe to dodge. Get hit and your screen freezes over.</p>
  <div class="scene" id="scene" aria-hidden="true"><svg class="bank" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 46Q50 18 110 34T230 30T400 38V100H0Z" fill="#DCEBFB"/><path d="M0 62Q90 40 190 56T400 54V100H0Z" fill="#F4FAFF"/></svg></div>
  <p class="tapnote">Tap the snow to throw one yourself</p>
@@ -164,9 +164,9 @@ export function landingPage(nonce: string) {
 <section class="how" aria-label="How to play">
  <h2 style="font-size:30px;text-align:center">How to play</h2>
  <div class="steps">
-  <div class="step"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 52Q26 30 46 16" fill="none" stroke="#FFC94A" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><circle class="b1" cx="14" cy="50" r="8" fill="#F4FAFF"/></svg><b>Flick to throw</b><span class="muted">Flick the snowball toward someone's face. Or just tap them.</span></div>
-  <div class="step"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M40 22h14M44 32h14M40 42h14" stroke="#BFEAFF" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle class="b2" cx="34" cy="32" r="10" fill="#F4FAFF"/></svg><b>Swipe to dodge</b><span class="muted">When one's coming at you, your phone shakes. Swipe fast.</span></div>
-  <div class="step"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="44" rx="10" fill="#CFEFFF" opacity=".55"/><path d="M16 20l8-5M44 48l6-6M18 30l5-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle class="rub" cx="20" cy="34" r="7" fill="#fff" opacity=".9"/></svg><b>Rub off the ice</b><span class="muted">Too slow? Your screen freezes. Rub it clear to get back in.</span></div>
+  <div class="step"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 52Q26 30 46 16" fill="none" stroke="#FFC94A" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><circle class="b1" cx="14" cy="50" r="8" fill="#F4FAFF"/></svg><b>Flick to throw</b><span class="muted">Drag the snowball toward someone and let go. A dotted line shows who you'll hit.</span></div>
+  <div class="step"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M40 22h14M44 32h14M40 42h14" stroke="#BFEAFF" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle class="b2" cx="34" cy="32" r="10" fill="#F4FAFF"/></svg><b>Swipe to dodge</b><span class="muted">Watch it fly at you from the thrower. When it gets close, swipe.</span></div>
+  <div class="step"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="44" rx="10" fill="#CFEFFF" opacity=".55"/><path d="M16 20l8-5M44 48l6-6M18 30l5-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle class="rub" cx="20" cy="34" r="7" fill="#fff" opacity=".9"/></svg><b>Rub off the ice</b><span class="muted">Too slow? It splats and your screen freezes. Rub it clear. Three hits and you're out.</span></div>
  </div>
  <p class="muted" style="text-align:center;margin:6px 0 0">Best with 3 to 10 people in one room, after dinner. Put the game on a TV or laptop so everyone can watch the snowballs fly.</p>
 </section>
@@ -453,7 +453,7 @@ function freeze(by){if(myFrozen)return;myFrozen=true;frozeAt=Date.now();rubbed=0
  $("#frostby").textContent=by?"from "+by.name:"";var f=$("#frost"),cv=$("#frostcv");f.hidden=false;setRing(0);
  cv.width=innerWidth;cv.height=innerHeight;var x=cv.getContext("2d"),R=Math.hypot(innerWidth,innerHeight),t0=performance.now();
  var flakes=[];for(var i=0;i<80;i++)flakes.push([Math.random()*innerWidth,Math.random()*innerHeight,8+Math.random()*26]);
- (function grow(n){var k=Math.min(1,(n-t0)/650);x.globalCompositeOperation="source-over";x.clearRect(0,0,innerWidth,innerHeight);x.save();x.beginPath();x.arc(p.x,p.y,40+k*R,0,7);x.clip();
+ (function grow(n){var k=Math.max(0,Math.min(1,((n||performance.now())-t0)/650));x.globalCompositeOperation="source-over";x.clearRect(0,0,innerWidth,innerHeight);x.save();x.beginPath();x.arc(p.x,p.y,40+k*R,0,7);x.clip();
   var g=x.createRadialGradient(p.x,p.y,20,p.x,p.y,R);g.addColorStop(0,"rgba(255,255,255,.98)");g.addColorStop(.45,"rgba(214,240,255,.95)");g.addColorStop(1,"rgba(160,210,245,.96)");x.fillStyle=g;x.fillRect(0,0,innerWidth,innerHeight);
   x.strokeStyle="rgba(255,255,255,.9)";x.lineWidth=1.4;flakes.forEach(function(fl){for(var q=0;q<6;q++){var a=q*Math.PI/3;x.beginPath();x.moveTo(fl[0],fl[1]);x.lineTo(fl[0]+Math.cos(a)*fl[2],fl[1]+Math.sin(a)*fl[2]);x.stroke();}});x.restore();
   if(k<1&&myFrozen)requestAnimationFrame(grow);else{x.globalCompositeOperation="destination-out";sp.remove();}})(t0);}
